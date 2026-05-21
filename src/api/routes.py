@@ -3,6 +3,7 @@
 import logging
 
 from fastapi import APIRouter, HTTPException
+from langsmith import traceable
 
 from src.agents.orchestrator import run_review
 from src.models.schemas import CodeReviewReport, ReviewRequest
@@ -13,6 +14,7 @@ router = APIRouter()
 
 
 @router.post("/review", response_model=CodeReviewReport)
+@traceable(name="POST /review", metadata={"layer": "api"})
 def review(request: ReviewRequest) -> CodeReviewReport:
     """Run a multi-agent code review on the submitted code.
 

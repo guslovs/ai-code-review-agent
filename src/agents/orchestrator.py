@@ -5,6 +5,7 @@ from typing import Annotated, TypedDict
 
 from langgraph.constants import Send
 from langgraph.graph import END, START, StateGraph
+from langsmith import traceable
 
 from src.agents import logic, security, style
 from src.models.schemas import AgentReviewResult, CodeReviewReport
@@ -142,6 +143,7 @@ _app = _build_graph().compile()
 
 # --- Public entry point ------------------------------------------------------
 
+@traceable(name="run_review", metadata={"pipeline": "code_review"})
 def run_review(code: str, language: str) -> CodeReviewReport:
     """Run the full multi-agent code review pipeline.
 
