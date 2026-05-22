@@ -125,12 +125,10 @@ def _build_graph() -> StateGraph:
     """Construct and wire the LangGraph StateGraph."""
     graph = StateGraph(State)
 
-    graph.add_node("router", router)
     graph.add_node("reviewer", reviewer)
     graph.add_node("aggregator", aggregator)
 
-    graph.add_edge(START, "router")
-    graph.add_conditional_edges("router", router)
+    graph.add_conditional_edges(START, router)
     graph.add_edge("reviewer", "aggregator")
     graph.add_edge("aggregator", END)
 

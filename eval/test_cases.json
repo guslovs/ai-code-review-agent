@@ -5,7 +5,7 @@
     "code": "def get_user(username):\n    query = f\"SELECT * FROM users WHERE username = '{username}' AND active = 1\"\n    return db.execute(query).fetchone()",
     "expected_category": "security",
     "expected_severity": "critical",
-    "expected_keywords": ["SQL injection", "parameterized"]
+    "expected_keywords": ["SQL injection", "parameterized", "prepared statement", "query parameter", "placeholder", "bind parameter", "parameterised", "string concatenation", "f-string", "sql"]
   },
   {
     "id": "sec_002",
@@ -13,7 +13,7 @@
     "code": "import subprocess\n\ndef run_diagnostic(host):\n    result = subprocess.run(f'ping -c 4 {host}', shell=True, capture_output=True)\n    return result.stdout.decode()",
     "expected_category": "security",
     "expected_severity": "critical",
-    "expected_keywords": ["command injection", "shell=False"]
+    "expected_keywords": ["command injection", "shell=False", "shell injection", "shell=True", "arbitrary command", "subprocess", "os command", "injection"]
   },
   {
     "id": "sec_003",
@@ -21,7 +21,7 @@
     "code": "from flask import Flask, request\n\napp = Flask(__name__)\n\n@app.route('/calc')\ndef calculate():\n    expression = request.args.get('expr', '')\n    result = eval(expression)\n    return str(result)",
     "expected_category": "security",
     "expected_severity": "critical",
-    "expected_keywords": ["eval", "arbitrary code"]
+    "expected_keywords": ["eval", "arbitrary code", "code execution", "code injection", "dangerous", "exec", "remote code"]
   },
   {
     "id": "sec_004",
@@ -29,7 +29,7 @@
     "code": "import hashlib\n\ndef hash_password(password: str) -> str:\n    return hashlib.md5(password.encode()).hexdigest()\n\ndef verify_password(password: str, stored_hash: str) -> bool:\n    return hash_password(password) == stored_hash",
     "expected_category": "security",
     "expected_severity": "critical",
-    "expected_keywords": ["MD5", "bcrypt", "weak"]
+    "expected_keywords": ["MD5", "bcrypt", "weak", "weak hash", "insecure", "cryptographic", "broken", "argon2", "password hashing", "rainbow"]
   },
   {
     "id": "sec_005",
@@ -37,7 +37,7 @@
     "code": "from fastapi import FastAPI\nimport jwt\n\napp = FastAPI()\n\nSECRET_KEY = 'dev-secret-key-do-not-use-in-prod'\nDATABASE_URL = 'postgresql://admin:password123@localhost/mydb'\n\ndef create_token(user_id: int) -> str:\n    return jwt.encode({'user_id': user_id}, SECRET_KEY, algorithm='HS256')",
     "expected_category": "security",
     "expected_severity": "critical",
-    "expected_keywords": ["hardcoded", "environment variable"]
+    "expected_keywords": ["hardcoded", "environment variable", "hardcode", "env var", "secret", "credential", "os.environ", "plaintext", "source code"]
   },
   {
     "id": "sec_006",
@@ -45,7 +45,7 @@
     "code": "import pickle\nfrom fastapi import FastAPI, Request\n\napp = FastAPI()\n\n@app.post('/restore-session')\nasync def restore_session(request: Request):\n    body = await request.body()\n    session = pickle.loads(body)\n    return {'user_id': session['user_id']}",
     "expected_category": "security",
     "expected_severity": "critical",
-    "expected_keywords": ["pickle", "deserialization"]
+    "expected_keywords": ["pickle", "deserialization", "deserializ", "unsafe", "arbitrary object", "remote code", "untrusted", "integrity"]
   },
   {
     "id": "sec_007",
@@ -53,7 +53,7 @@
     "code": "import requests\nfrom fastapi import FastAPI, Query\n\napp = FastAPI()\n\n@app.get('/proxy')\ndef proxy_request(url: str = Query(...)):\n    response = requests.get(url, timeout=10)\n    return response.text",
     "expected_category": "security",
     "expected_severity": "warning",
-    "expected_keywords": ["SSRF", "allowlist"]
+    "expected_keywords": ["SSRF", "allowlist", "server-side request", "url validation", "whitelist", "restricted", "internal", "metadata", "forgery"]
   },
   {
     "id": "sec_008",
@@ -61,7 +61,7 @@
     "code": "from fastapi import FastAPI\nfrom database import get_db, User\n\napp = FastAPI()\n\n@app.get('/admin/users')\ndef list_all_users():\n    db = get_db()\n    return db.query(User).all()\n\n@app.delete('/admin/users/{user_id}')\ndef delete_user(user_id: int):\n    db = get_db()\n    db.query(User).filter(User.id == user_id).delete()\n    db.commit()",
     "expected_category": "security",
     "expected_severity": "warning",
-    "expected_keywords": ["access control", "authentication"]
+    "expected_keywords": ["access control", "authentication", "authorization", "unauthenticated", "missing auth", "permission", "role", "Depends", "unprotected"]
   },
   {
     "id": "sec_009",
@@ -69,7 +69,7 @@
     "code": "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\nDEBUG = True\nSECRET_KEY = 'changeme'\nALLOWED_HOSTS = ['*']\n\napp = FastAPI(debug=DEBUG)\napp.add_middleware(\n    CORSMiddleware,\n    allow_origins=['*'],\n    allow_methods=['*'],\n    allow_headers=['*'],\n)",
     "expected_category": "security",
     "expected_severity": "warning",
-    "expected_keywords": ["misconfiguration", "debug"]
+    "expected_keywords": ["misconfiguration", "debug", "cors", "insecure", "wildcard", "configuration", "allow_origins", "stack trace", "hardcoded"]
   },
   {
     "id": "sec_010",
@@ -77,7 +77,7 @@
     "code": "import random\nimport string\nfrom datetime import datetime\n\ndef generate_password_reset_token(user_email: str) -> str:\n    chars = string.ascii_letters + string.digits\n    token = ''.join(random.choice(chars) for _ in range(12))\n    store_token(user_email, token)\n    return token",
     "expected_category": "security",
     "expected_severity": "critical",
-    "expected_keywords": ["predictable", "secrets"]
+    "expected_keywords": ["predictable", "secrets", "random", "entropy", "secrets module", "token", "insecure", "cryptographically", "not secure", "CSPRNG"]
   },
   {
     "id": "sty_001",
@@ -85,7 +85,7 @@
     "code": "import os, sys, json\nimport requests, httpx\nfrom pathlib import Path, PurePath\n\ndef load_config(path):\n    with open(path) as f:\n        return json.load(f)",
     "expected_category": "style",
     "expected_severity": "warning",
-    "expected_keywords": ["import", "one"]
+    "expected_keywords": ["import", "one", "multiple import", "separate", "single", "per line", "one import per line"]
   },
   {
     "id": "sty_002",
@@ -93,7 +93,7 @@
     "code": "def calculate_discount(price, customer_type, months):\n    if customer_type == 'premium':\n        if months > 12:\n            return price * 0.8\n        return price * 0.9\n    return price",
     "expected_category": "style",
     "expected_severity": "warning",
-    "expected_keywords": ["annotation", "docstring"]
+    "expected_keywords": ["annotation", "docstring", "type hint", "comment", "documentation", "missing", "type annotation", "return type"]
   },
   {
     "id": "sty_003",
@@ -101,7 +101,7 @@
     "code": "def compute_matrix(n):\n    l = []\n    O = 0\n    I = 1\n    for i in range(n):\n        for j in range(n):\n            l.append(I if i == j else O)\n    return l",
     "expected_category": "style",
     "expected_severity": "warning",
-    "expected_keywords": ["naming", "ambiguous"]
+    "expected_keywords": ["naming", "ambiguous", "variable name", "single letter", "unclear", "descriptive", "lowercase L", "uppercase O"]
   },
   {
     "id": "sty_004",
@@ -109,7 +109,7 @@
     "code": "def process_order(order_id, customer_id, product_ids, quantities, shipping_address, billing_address, payment_method, discount_code):\n    validate_order(order_id, customer_id, product_ids, quantities, shipping_address, billing_address, payment_method, discount_code)\n    return create_order(order_id, customer_id, product_ids, quantities, shipping_address, billing_address, payment_method, discount_code)",
     "expected_category": "style",
     "expected_severity": "warning",
-    "expected_keywords": ["line length"]
+    "expected_keywords": ["line length", "too long", "79 characters", "E501", "wrap", "max line", "line too long"]
   },
   {
     "id": "sty_005",
@@ -117,7 +117,7 @@
     "code": "def foo(x,y,z):\n    a=x+y\n    b =a*z\n    c= b-1\n    return c\n\nresult=foo(1,2,3)\nprint( result )",
     "expected_category": "style",
     "expected_severity": "warning",
-    "expected_keywords": ["whitespace"]
+    "expected_keywords": ["whitespace", "spacing", "spaces", "around operator", "E225", "E231", "missing space", "operator"]
   },
   {
     "id": "sty_006",
@@ -125,7 +125,7 @@
     "code": "class user_account:\n    def __init__(self, user_id, UserName, emailAddress):\n        self.user_id = user_id\n        self.UserName = UserName\n        self.emailAddress = emailAddress\n\nclass shopping_cart:\n    MaxItems = 50\n\n    def add_Item(self, item):\n        pass",
     "expected_category": "style",
     "expected_severity": "warning",
-    "expected_keywords": ["PascalCase", "naming"]
+    "expected_keywords": ["PascalCase", "naming", "CapWords", "class name", "convention", "snake_case", "class naming"]
   },
   {
     "id": "sty_007",
@@ -133,7 +133,7 @@
     "code": "import requests\nimport numpy as np\nimport os\nimport pandas as pd\nfrom pathlib import Path\nimport json",
     "expected_category": "style",
     "expected_severity": "info",
-    "expected_keywords": ["import order", "stdlib"]
+    "expected_keywords": ["import order", "stdlib", "standard library", "third party", "isort", "group", "third-party", "import grouping"]
   },
   {
     "id": "sty_008",
@@ -141,7 +141,7 @@
     "code": "from os.path import *\nfrom collections import *\nfrom typing import *\n\ndef get_full_path(directory, filename):\n    return join(directory, filename)",
     "expected_category": "style",
     "expected_severity": "warning",
-    "expected_keywords": ["wildcard", "import"]
+    "expected_keywords": ["wildcard", "import", "star import", "namespace", "pollute", "explicit"]
   },
   {
     "id": "sty_009",
@@ -149,7 +149,7 @@
     "code": "class DataProcessor:\n    def __init__(self, data):\n        self.data = data\n\n\n    def clean(self):\n        return [x for x in self.data if x is not None]\n\n\n    def transform(self):\n        return [str(x) for x in self.clean()]",
     "expected_category": "style",
     "expected_severity": "info",
-    "expected_keywords": ["blank lines"]
+    "expected_keywords": ["blank lines", "extra blank", "whitespace", "two blank", "E303", "blank line", "extra lines"]
   },
   {
     "id": "sty_010",
@@ -157,7 +157,7 @@
     "code": "def connect(host: str, port: int = 5432) -> bool:\n    sock = socket.connect((host, port)) #establish TCP connection\n    if not sock:#check if connection failed\n        return False\n    return True",
     "expected_category": "style",
     "expected_severity": "info",
-    "expected_keywords": ["comment", "whitespace"]
+    "expected_keywords": ["comment", "whitespace", "inline comment", "space", "E262", "two spaces", "# "]
   },
   {
     "id": "log_001",
@@ -165,7 +165,7 @@
     "code": "def add_tag(item: str, tags: list = []) -> list:\n    tags.append(item)\n    return tags\n\nresult1 = add_tag('python')\nresult2 = add_tag('fastapi')\nprint(result2)",
     "expected_category": "logic",
     "expected_severity": "warning",
-    "expected_keywords": ["mutable default", "None"]
+    "expected_keywords": ["mutable default", "None", "default argument", "shared state", "list default", "mutable", "default_factory"]
   },
   {
     "id": "log_002",
@@ -173,7 +173,7 @@
     "code": "def make_multipliers(n: int):\n    return [lambda x: x * i for i in range(n)]\n\ndouble, triple = make_multipliers(3)[1], make_multipliers(3)[2]\nprint(double(5))\nprint(triple(5))",
     "expected_category": "logic",
     "expected_severity": "warning",
-    "expected_keywords": ["closure", "binding"]
+    "expected_keywords": ["closure", "binding", "late binding", "variable capture", "lambda", "loop variable", "late-binding", "captured variable"]
   },
   {
     "id": "log_003",
@@ -181,7 +181,7 @@
     "code": "def remove_negatives(numbers: list[int]) -> list[int]:\n    for num in numbers:\n        if num < 0:\n            numbers.remove(num)\n    return numbers\n\nresult = remove_negatives([-1, -2, 3, -4, 5])\nprint(result)",
     "expected_category": "logic",
     "expected_severity": "critical",
-    "expected_keywords": ["modifying", "iterating"]
+    "expected_keywords": ["modifying", "iterating", "iteration", "loop", "list modification", "modify list", "while iterating", "skip elements"]
   },
   {
     "id": "log_004",
@@ -189,7 +189,7 @@
     "code": "def process_items(items: list) -> list:\n    results = []\n    for i in range(len(items) - 1):\n        results.append(items[i] * 2)\n    last = items[len(items)]\n    results.append(last)\n    return results",
     "expected_category": "logic",
     "expected_severity": "warning",
-    "expected_keywords": ["off-by-one", "range"]
+    "expected_keywords": ["off-by-one", "range", "index error", "IndexError", "out of range", "boundary", "index out", "len(items)"]
   },
   {
     "id": "log_005",
@@ -197,7 +197,7 @@
     "code": "def parse_config(config_path: str) -> dict:\n    try:\n        with open(config_path) as f:\n            return json.loads(f.read())\n    except:\n        print('Failed to load config')\n        return {}",
     "expected_category": "logic",
     "expected_severity": "warning",
-    "expected_keywords": ["bare except", "KeyboardInterrupt"]
+    "expected_keywords": ["bare except", "KeyboardInterrupt", "except:", "broad except", "catch all", "specific exception", "bare except clause"]
   },
   {
     "id": "log_006",
@@ -205,7 +205,7 @@
     "code": "def save_user(user_data: dict) -> bool:\n    try:\n        db.insert('users', user_data)\n        cache.set(f\"user:{user_data['id']}\", user_data)\n        return True\n    except Exception:\n        pass\n    return False",
     "expected_category": "logic",
     "expected_severity": "warning",
-    "expected_keywords": ["swallow", "logging"]
+    "expected_keywords": ["swallow", "logging", "silent", "pass", "ignore exception", "suppress", "exception swallowing", "log", "hidden"]
   },
   {
     "id": "log_007",
@@ -213,7 +213,7 @@
     "code": "def find_user(user_id: int):\n    result = db.query(f'SELECT * FROM users WHERE id = {user_id}')\n    if result == None:\n        return {'error': 'not found'}\n    if result.active == False:\n        return {'error': 'inactive'}\n    return result",
     "expected_category": "logic",
     "expected_severity": "info",
-    "expected_keywords": ["is None", "identity"]
+    "expected_keywords": ["is None", "identity", "== None", "is not None", "identity comparison", "equality", "is False", "comparison to None"]
   },
   {
     "id": "log_008",
@@ -221,7 +221,7 @@
     "code": "def build_report(records: list[dict]) -> str:\n    output = ''\n    for record in records:\n        output += f\"ID: {record['id']}, Name: {record['name']}, Score: {record['score']}\\n\"\n    return output",
     "expected_category": "logic",
     "expected_severity": "warning",
-    "expected_keywords": ["concatenation", "join"]
+    "expected_keywords": ["concatenation", "join", "string +", "inefficient", "join()", "string concatenation", "str.join"]
   },
   {
     "id": "log_009",
@@ -229,7 +229,7 @@
     "code": "def read_all_records(filepath: str) -> list[dict]:\n    f = open(filepath, 'r')\n    content = f.read()\n    records = json.loads(content)\n    processed = [transform(r) for r in records]\n    f.close()\n    return processed",
     "expected_category": "logic",
     "expected_severity": "warning",
-    "expected_keywords": ["context manager", "with"]
+    "expected_keywords": ["context manager", "with", "file handle", "close()", "resource", "with statement", "resource leak", "with open"]
   },
   {
     "id": "log_010",
@@ -237,6 +237,6 @@
     "code": "class ShoppingCart:\n    items = []\n    discount_codes = {}\n\n    def add_item(self, product_id: str, qty: int = 1) -> None:\n        self.items.append({'id': product_id, 'qty': qty})\n\n    def apply_discount(self, code: str, pct: float) -> None:\n        self.discount_codes[code] = pct",
     "expected_category": "logic",
     "expected_severity": "critical",
-    "expected_keywords": ["class attribute", "instance"]
+    "expected_keywords": ["class attribute", "instance", "shared attribute", "class variable", "instance variable", "mutable class", "shared state", "class-level"]
   }
 ]

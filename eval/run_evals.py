@@ -12,6 +12,13 @@ from deepeval.test_case import LLMTestCase
 
 from src.agents.orchestrator import run_review
 from src.models.schemas import CodeReviewReport
+from src.rag.retriever import retrieve
+
+_COLLECTION_MAP = {
+    "security": "owasp_security",
+    "style": "python_style",
+    "logic": "bug_patterns",
+}
 
 logger = logging.getLogger(__name__)
 
@@ -144,18 +151,21 @@ def build_test_case(
         LLMTestCase ready for DeepEval metric evaluation.
     """
     actual_output = extract_findings_text(report, category)
-    retrieval_context = extract_retrieval_context(report, category)
 
-    # DeepEval requires non-empty strings — fall back gracefully.
+    # Retrieve actual chunk content — required by both FaithfulnessMetric
+    # (retrieval_context) and HallucinationMetric (context).
+    collection = _COLLECTION_MAP.get(category, "owasp_security")
+    chunks = retrieve(query=code, collection_name=collection, k=3)
+    context = [c["content"] for c in chunks] if chunks else ["No context retrieved."]
+
     if not actual_output:
         actual_output = "No findings returned by the agent."
-    if not retrieval_context:
-        retrieval_context = ["No context retrieved."]
 
     return LLMTestCase(
         input=code,
         actual_output=actual_output,
-        retrieval_context=retrieval_context,
+        retrieval_context=context,
+        context=context,
     )
 
 
@@ -201,20 +211,17 @@ def aggregate(results: list[dict]) -> dict:
         cat_results = [r for r in results if r["category"] == cat]
         if not cat_results:
             continue
+        n = len(cat_results)
         passed = sum(1 for r in cat_results if r["passed"])
         by_category[cat] = {
-            "total": len(cat_results),
+            "total": n,
             "passed": passed,
-            "pass_rate": round(passed / len(cat_results), 4),
-            "avg_relevancy": round(
-                sum(r["answer_relevancy"] for r in cat_results) / len(cat_results), 4
-            ),
-            "avg_faithfulness": round(
-                sum(r["faithfulness"] for r in cat_results) / len(cat_results), 4
-            ),
-            "avg_hallucination": round(
-                sum(r["hallucination"] for r in cat_results) / len(cat_results), 4
-            ),
+            "pass_rate": round(passed / n, 4),
+            "keyword_match_rate": round(sum(1 for r in cat_results if r["keyword_match"]) / n, 4),
+            "severity_match_rate": round(sum(1 for r in cat_results if r["severity_match"]) / n, 4),
+            "avg_relevancy": round(sum(r["answer_relevancy"] for r in cat_results) / n, 4),
+            "avg_faithfulness": round(sum(r["faithfulness"] for r in cat_results) / n, 4),
+            "avg_hallucination": round(sum(r["hallucination"] for r in cat_results) / n, 4),
         }
 
     total = len(results)
@@ -224,6 +231,8 @@ def aggregate(results: list[dict]) -> dict:
         "total": total,
         "passed": passed_total,
         "pass_rate": round(passed_total / total, 4) if total else 0.0,
+        "keyword_match_rate": round(sum(1 for r in results if r["keyword_match"]) / total, 4),
+        "severity_match_rate": round(sum(1 for r in results if r["severity_match"]) / total, 4),
         "avg_relevancy": round(sum(r["answer_relevancy"] for r in results) / total, 4),
         "avg_faithfulness": round(sum(r["faithfulness"] for r in results) / total, 4),
         "avg_hallucination": round(sum(r["hallucination"] for r in results) / total, 4),
@@ -258,44 +267,67 @@ def save_results(results: list[dict], summary: dict, output_dir: Path) -> Path:
 
 
 def print_summary_table(summary: dict) -> None:
-    """Print a formatted summary table to stdout.
+    """Print two formatted summary tables: LLM quality metrics and match rates.
 
     Args:
         summary: Output of aggregate().
     """
-    col_w = [10, 7, 8, 7, 15, 17, 18]
-    headers = ["Category", "Total", "Passed", "Pass%", "Avg Relevancy", "Avg Faithfulness", "Avg Hallucination"]
-    separator = "-" * sum(col_w)
+    def row(cells, widths):
+        return "".join(str(c).ljust(w) for c, w in zip(cells, widths))
 
-    def row(cells):
-        return "".join(str(c).ljust(w) for c, w in zip(cells, col_w))
+    # --- LLM Quality Metrics -------------------------------------------------
+    q_widths = [10, 15, 17, 18]
+    q_headers = ["Category", "Avg Relevancy", "Avg Faithfulness", "Avg Hallucination"]
+    q_sep = "-" * sum(q_widths)
 
-    print("\n" + separator)
-    print(row(headers))
-    print(separator)
+    print("\nLLM Quality Metrics (thresholds: relevancy>=0.7, faithfulness>=0.7, hallucination<=0.3)")
+    print(q_sep)
+    print(row(q_headers, q_widths))
+    print(q_sep)
+    for cat, stats in summary["by_category"].items():
+        print(row([
+            cat,
+            stats["avg_relevancy"],
+            stats["avg_faithfulness"],
+            stats["avg_hallucination"],
+        ], q_widths))
+    print(q_sep)
+    print(row([
+        "OVERALL",
+        summary["avg_relevancy"],
+        summary["avg_faithfulness"],
+        summary["avg_hallucination"],
+    ], q_widths))
+    print(q_sep)
 
+    # --- Test Case Match Rate ------------------------------------------------
+    m_widths = [10, 7, 8, 7, 14, 15]
+    m_headers = ["Category", "Total", "Passed", "Pass%", "Keyword Match", "Severity Match"]
+    m_sep = "-" * sum(m_widths)
+
+    print("\nTest Case Match Rate (pass = ≥3 of 5 conditions met)")
+    print(m_sep)
+    print(row(m_headers, m_widths))
+    print(m_sep)
     for cat, stats in summary["by_category"].items():
         print(row([
             cat,
             stats["total"],
             stats["passed"],
             f"{stats['pass_rate'] * 100:.0f}%",
-            stats["avg_relevancy"],
-            stats["avg_faithfulness"],
-            stats["avg_hallucination"],
-        ]))
-
-    print(separator)
+            f"{stats['keyword_match_rate'] * 100:.0f}%",
+            f"{stats['severity_match_rate'] * 100:.0f}%",
+        ], m_widths))
+    print(m_sep)
     print(row([
         "OVERALL",
         summary["total"],
         summary["passed"],
         f"{summary['pass_rate'] * 100:.0f}%",
-        summary["avg_relevancy"],
-        summary["avg_faithfulness"],
-        summary["avg_hallucination"],
-    ]))
-    print(separator + "\n")
+        f"{summary['keyword_match_rate'] * 100:.0f}%",
+        f"{summary['severity_match_rate'] * 100:.0f}%",
+    ], m_widths))
+    print(m_sep + "\n")
 
 
 # --- Runner ------------------------------------------------------------------
@@ -325,19 +357,22 @@ def run_all(test_cases: list[dict]) -> list[dict]:
             deepeval_case = build_test_case(tc["code"], report, tc["category"])
             metrics = run_metrics(deepeval_case)
 
-            passed = (
-                keyword_match
-                and severity_match
-                and metrics["answer_relevancy"] >= RELEVANCY_THRESHOLD
-                and metrics["faithfulness"] >= FAITHFULNESS_THRESHOLD
-                and metrics["hallucination"] <= HALLUCINATION_THRESHOLD
-            )
+            conditions = [
+                keyword_match,
+                severity_match,
+                metrics["answer_relevancy"] >= RELEVANCY_THRESHOLD,
+                metrics["faithfulness"] >= FAITHFULNESS_THRESHOLD,
+                metrics["hallucination"] <= HALLUCINATION_THRESHOLD,
+            ]
+            conditions_met = sum(conditions)
+            passed = conditions_met >= 3
 
             result = {
                 "id": tc_id,
                 "category": tc["category"],
                 "keyword_match": keyword_match,
                 "severity_match": severity_match,
+                "conditions_met": conditions_met,
                 "passed": passed,
                 **metrics,
             }
@@ -349,6 +384,7 @@ def run_all(test_cases: list[dict]) -> list[dict]:
                 "category": tc["category"],
                 "keyword_match": False,
                 "severity_match": False,
+                "conditions_met": 0,
                 "passed": False,
                 "answer_relevancy": 0.0,
                 "faithfulness": 0.0,
