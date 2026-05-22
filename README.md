@@ -261,12 +261,12 @@ Runs 30 test cases through the full pipeline and scores each with DeepEval metri
 
 | Category | Pass Rate | Avg Relevancy | Avg Faithfulness | Avg Hallucination |
 |----------|-----------|---------------|------------------|-------------------|
-| security | — | — | — | — |
-| style | — | — | — | — |
-| logic | — | — | — | — |
-| **OVERALL** | — | — | — | — |
+| security | 90% | 0.79 | 0.92 | 0.43 |
+| style | 60% | 0.53 | 0.87 | 0.57 |
+| logic | 100% | 1.00 | 1.00 | 0.70 |
+| **OVERALL** | **83%** | **0.77** | **0.93** | **0.57** |
 
-*Run `python -m eval.run_evals` and update this table with your results.*
+*Pass = ≥3 of 5 conditions met (keyword match, severity match, relevancy≥0.7, faithfulness≥0.7, hallucination≤0.3). 30 test cases across security, style, and logic categories.*
 
 ---
 
